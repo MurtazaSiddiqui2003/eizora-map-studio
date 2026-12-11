@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Grid, OrbitControls, TransformControls } from "@react-three/drei";
-import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { Box, Circle, Cone, Cuboid, Download, Focus, Grid3X3, Move, Rotate3D, Save, Trash2 } from "lucide-react";
 import * as THREE from "three";
 
@@ -16,29 +15,32 @@ const initialObjects: WorldObject[] = [
 ];
 
 function SceneObject({ item, selected, mode, onSelect, onTransform }: { item: WorldObject; selected: boolean; mode: Mode; onSelect: () => void; onTransform: (position: [number, number, number], rotation: [number, number, number], scale: [number, number, number]) => void }) {
-  const ref = useRef<THREE.Mesh>(null);
+  const ref = useRef<THREE.Group>(null);
   const geometry = item.shape === "sphere" ? <sphereGeometry args={[0.5, 32, 24]} /> : item.shape === "cylinder" ? <cylinderGeometry args={[0.5, 0.5, 1, 24]} /> : <boxGeometry args={[1, 1, 1]} />;
   return (
-    <group position={item.position} rotation={item.rotation} scale={item.scale} onClick={(event) => { event.stopPropagation(); onSelect(); }}>
+    <>
       {selected ? (
         <TransformControls mode={mode} onObjectChange={() => { const o = ref.current; if (o) onTransform([o.position.x, o.position.y, o.position.z], [o.rotation.x, o.rotation.y, o.rotation.z], [o.scale.x, o.scale.y, o.scale.z]); }}>
-          <mesh ref={ref} castShadow receiveShadow>
+          <group ref={ref} position={item.position} rotation={item.rotation} scale={item.scale} onClick={(event) => { event.stopPropagation(); onSelect(); }}>
+            <mesh castShadow receiveShadow>
+              {geometry}
+              <meshStandardMaterial color={item.color} roughness={0.72} />
+            </mesh>
+          </group>
+        </TransformControls>
+      ) : (
+        <group ref={ref} position={item.position} rotation={item.rotation} scale={item.scale} onClick={(event) => { event.stopPropagation(); onSelect(); }}>
+          <mesh castShadow receiveShadow>
             {geometry}
             <meshStandardMaterial color={item.color} roughness={0.72} />
           </mesh>
-        </TransformControls>
-      ) : (
-        <mesh ref={ref} castShadow receiveShadow>
-          {geometry}
-          <meshStandardMaterial color={item.color} roughness={0.72} />
-        </mesh>
+        </group>
       )}
-    </group>
+    </>
   );
 }
 
 function WorldCanvas({ objects, selectedId, mode, onSelect, onTransform, showGrid }: { objects: WorldObject[]; selectedId: string | null; mode: Mode; onSelect: (id: string | null) => void; onTransform: (id: string, position: [number, number, number], rotation: [number, number, number], scale: [number, number, number]) => void; showGrid: boolean }) {
-  const controls = useRef<OrbitControlsImpl>(null);
   return (
     <Canvas shadows camera={{ position: [12, 10, 14], fov: 45 }} onPointerMissed={() => onSelect(null)}>
       <color attach="background" args={["#202630"]} />
@@ -50,7 +52,7 @@ function WorldCanvas({ objects, selectedId, mode, onSelect, onTransform, showGri
         <SceneObject key={item.id} item={item} selected={selectedId === item.id} mode={mode} onSelect={() => onSelect(item.id)} onTransform={(p, r, s) => onTransform(item.id, p, r, s)} />
       ))}
       {showGrid && <Grid position={[0, 0.002, 0]} args={[40, 40]} cellSize={1} cellThickness={0.55} cellColor="#566170" sectionSize={5} sectionThickness={1.1} sectionColor="#8292a8" fadeDistance={45} infiniteGrid />}
-      <OrbitControls ref={controls} makeDefault minDistance={3} maxDistance={65} maxPolarAngle={Math.PI / 2 - 0.035} />
+      <OrbitControls makeDefault minDistance={3} maxDistance={65} maxPolarAngle={Math.PI / 2 - 0.035} />
     </Canvas>
   );
 }
